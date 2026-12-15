@@ -10,6 +10,7 @@ import { Avatar } from "./components";
 import { navigate, useRoute } from "./lib";
 import { CompaniesIndex, ContactsIndex, DealsIndex, TasksIndex } from "./Indexes";
 import { CompanyRecord, ContactRecord, DealRecord } from "./Records";
+import ConnectedAccounts from "./ConnectedAccounts";
 
 const NAV = [
   { id: "contacts", label: "Contacts" },
@@ -138,6 +139,7 @@ function Shell({ email }: { email: string }) {
   else if (active === "companies") page = id ? <CompanyRecord key={id} id={id} /> : <CompaniesIndex />;
   else if (active === "deals") page = id ? <DealRecord key={id} id={id} /> : <DealsIndex />;
   else if (active === "tasks") page = <TasksIndex />;
+  else if (active === "settings") page = <ConnectedAccounts />;
   else page = <ContactsIndex />;
 
   return (
@@ -149,6 +151,8 @@ function Shell({ email }: { email: string }) {
         ))}
         <span className="crm-nav-spacer" />
         <GlobalSearch />
+        <button className={`crm-nav-item${active === "settings" ? " active" : ""}`} title="Settings"
+          onClick={() => navigate("/crm/settings/accounts")}>⚙ Settings</button>
         <a href="/" style={{ color: "#eaf0f6", fontSize: 13, margin: "0 12px" }}>Dashboard</a>
         <span className="crm-avatar-sm" title={`${email} — click to sign out`} style={{ cursor: "pointer" }}
           onClick={() => { if (confirm("Sign out?")) supabase.auth.signOut(); }}>{email.slice(0, 1).toUpperCase()}</span>
