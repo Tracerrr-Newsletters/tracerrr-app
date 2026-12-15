@@ -14,6 +14,7 @@ import { navigate, useToast } from "./lib";
 import { ActionBar, Composer, Timeline } from "./Timeline";
 import type { ComposerKind } from "./timelineMeta";
 import { FIT_OPTS, LIFECYCLE_OPTS } from "./options";
+import { ContactSequences } from "./Sequences";
 
 function RecordShell({ back, hero, about, mid, right }: {
   back: { to: string; label: string }; hero: ReactNode; about: ReactNode; mid: ReactNode; right: ReactNode;
@@ -112,6 +113,12 @@ export function ContactRecord({ id }: { id: string }) {
                 options={companies.map(x => ({ value: x.id, label: x.name }))} onSave={save("company_id")} />
               <Prop label="Phone number" value={c.phone} onSave={save("phone")} />
               <Prop label="LinkedIn" type="url" value={c.linkedin_url} onSave={save("linkedin_url")} />
+              <Prop label="Instagram handle" value={c.instagram} onSave={save("instagram")} />
+              <Prop label="Tags (comma-separated)" value={(c.tags ?? []).join(", ")}
+                onSave={async v => {
+                  const tags = (v ?? "").split(",").map(t => t.trim()).filter(Boolean);
+                  await updateContact(id, { tags }); setRec({ ...c, tags });
+                }} />
               <Prop label="Creator-spend fit" type="select" options={FIT_OPTS} value={c.fit} onSave={save("fit")} />
               <Prop label="Country" value={c.country} onSave={save("country")} />
               <Prop label="Last contacted" type="date" value={c.last_contacted_at} />
@@ -157,6 +164,9 @@ export function ContactRecord({ id }: { id: string }) {
                 navigate(`/crm/deals/${d.id}`);
               }}>+ Add</button>}>
               <DealCards deals={deals} />
+            </Section>
+            <Section title="Sequences">
+              <ContactSequences contactId={c.id} />
             </Section>
             <Section title={`Colleagues (${colleagues.length})`}>
               {colleagues.map(x => (

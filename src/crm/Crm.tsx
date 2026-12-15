@@ -11,11 +11,13 @@ import { navigate, useRoute } from "./lib";
 import { CompaniesIndex, ContactsIndex, DealsIndex, TasksIndex } from "./Indexes";
 import { CompanyRecord, ContactRecord, DealRecord } from "./Records";
 import ConnectedAccounts from "./ConnectedAccounts";
+import { SequenceEditor, SequencesIndex } from "./Sequences";
 
 const NAV = [
   { id: "contacts", label: "Contacts" },
   { id: "companies", label: "Companies" },
   { id: "deals", label: "Deals" },
+  { id: "sequences", label: "Sequences" },
   { id: "tasks", label: "Tasks" },
 ];
 
@@ -138,6 +140,7 @@ function Shell({ email }: { email: string }) {
   if (active === "contacts") page = id ? <ContactRecord key={id} id={id} /> : <ContactsIndex />;
   else if (active === "companies") page = id ? <CompanyRecord key={id} id={id} /> : <CompaniesIndex />;
   else if (active === "deals") page = id ? <DealRecord key={id} id={id} /> : <DealsIndex />;
+  else if (active === "sequences") page = id ? <SequenceEditor key={id} id={id} /> : <SequencesIndex />;
   else if (active === "tasks") page = <TasksIndex />;
   else if (active === "settings") page = <ConnectedAccounts />;
   else page = <ContactsIndex />;

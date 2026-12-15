@@ -41,6 +41,7 @@ export interface Contact {
   email_status: string | null;
   phone: string | null;
   linkedin_url: string | null;
+  instagram: string | null;
   country: string | null;
   fit: string | null;
   tags: string[];

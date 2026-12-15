@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase, fmtDateTime } from "./api";
 import { useToast } from "./lib";
+import { SendingCard } from "./Sequences";
 
 type Provider = "linkedin" | "instagram";
 interface ChannelAccount {
@@ -152,6 +153,9 @@ export default function ConnectedAccounts() {
           </div>
         );
       })}
+
+      <h2 style={{ fontSize: 18, fontWeight: 500, margin: "28px 0 12px" }}>Sequence sending</h2>
+      <SendingCard />
 
       <div className="card">
         <div className="card-body" style={{ display: "flex", gap: 18, alignItems: "flex-start" }}>
