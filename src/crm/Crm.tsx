@@ -20,9 +20,21 @@ const NAV = [
 
 export default function Crm() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const [linkErr, setLinkErr] = useState<string | null>(null);
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    // Sign-in link from crm-login: /crm?token_hash=...&type=magiclink
+    const params = new URLSearchParams(window.location.search);
+    const tokenHash = params.get("token_hash");
+    if (tokenHash) {
+      window.history.replaceState({}, "", "/crm");
+      supabase.auth.verifyOtp({ token_hash: tokenHash, type: "magiclink" }).then(({ data, error }) => {
+        if (error) { setLinkErr("That sign-in link has expired or was already used. Request a new one below."); setSession(null); }
+        else setSession(data.session);
+      });
+    } else {
+      supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    }
     return () => sub.subscription.unsubscribe();
   }, []);
 
@@ -30,21 +42,29 @@ export default function Crm() {
     <div className="crm-root">
       <CrmStyles />
       {session === undefined ? <div className="empty-state">Loading…</div>
-        : session === null ? <SignIn /> : <Shell email={session.user.email ?? ""} />}
+        : session === null ? <SignIn initialErr={linkErr} /> : <Shell email={session.user.email ?? ""} />}
     </div>
   );
 }
 
-function SignIn() {
+function SignIn({ initialErr }: { initialErr: string | null }) {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(initialErr);
   const send = async () => {
-    setErr(null);
-    const { error } = await supabase.auth.signInWithOtp({
-      email, options: { emailRedirectTo: `${window.location.origin}/crm`, shouldCreateUser: true },
-    });
-    if (error) setErr(error.message); else setSent(true);
+    setErr(null); setBusy(true);
+    try {
+      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/crm-login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: import.meta.env.VITE_SUPABASE_ANON_KEY ?? "" },
+        body: JSON.stringify({ email, origin: window.location.origin }),
+      });
+      const out = await res.json();
+      if (!res.ok) throw new Error(out.error ?? "Could not send link");
+      setSent(true);
+    } catch (e) { setErr((e as Error).message); }
+    setBusy(false);
   };
   return (
     <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -57,7 +77,7 @@ function SignIn() {
               <div className="field"><label>Work email</label>
                 <input value={email} onChange={e => setEmail(e.target.value)} onKeyDown={e => e.key === "Enter" && send()} placeholder="jake@tracerrr.com" autoFocus />
               </div>
-              <button className="btn btn-primary" style={{ width: "100%", justifyContent: "center" }} disabled={!email} onClick={send}>Email me a sign-in link</button>
+              <button className="btn btn-primary" style={{ width: "100%", justifyContent: "center" }} disabled={!email || busy} onClick={send}>{busy ? "Sending…" : "Email me a sign-in link"}</button>
             </>
           )}
         </div>
