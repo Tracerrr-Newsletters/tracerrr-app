@@ -19,5 +19,8 @@ export const CATEGORY_OPTS = CATEGORY_GROUPS.flatMap(g => g.categories.map(c => 
 export const groupOf = (category: string | null | undefined) =>
   CATEGORY_GROUPS.find(g => category && g.categories.includes(category))?.group ?? null;
 export const GOLF_BRAND_GROUPS = ["Golf equipment", "Golf apparel", "Golf tech", "Golf retail & services"];
+const EUROPE = new Set(["United Kingdom", "Ireland", "Germany", "France", "Spain", "Italy", "Portugal", "Netherlands", "Belgium",
+  "Luxembourg", "Sweden", "Denmark", "Norway", "Finland", "Iceland", "Switzerland", "Austria", "Poland", "Czechia", "Czech Republic",
+  "Slovakia", "Hungary", "Greece", "Cyprus", "Malta", "Slovenia", "Croatia", "Estonia", "Latvia", "Lithuania", "Romania", "Bulgaria", "Monaco"]);
 export const regionOf = (country: string | null | undefined) =>
-  !country ? null : country === "United States" ? "US" : country === "Canada" ? "Canada" : "Europe";
+  !country ? null : country === "United States" ? "US" : country === "Canada" ? "Canada" : EUROPE.has(country) ? "Europe" : "Other";

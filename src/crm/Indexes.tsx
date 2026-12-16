@@ -150,6 +150,7 @@ export function CompaniesIndex() {
         <option value="US">US</option>
         <option value="Europe">Europe</option>
         <option value="Canada">Canada</option>
+        <option value="Other">Other</option>
       </select>
       <select className="crm-input" value={revFilter} onChange={e => setRevFilter(e.target.value)} title="Minimum revenue (Clay estimate)">
         <option value="">Any revenue</option>
