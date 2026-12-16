@@ -13,7 +13,7 @@ export interface Column<T> {
 export interface View<T> { id: string; label: string; filter: (row: T) => boolean }
 
 export default function ObjectIndex<T extends { id: string }>({
-  title, rows, columns, views, searchText, onRowClick, createLabel, onCreate, onBulkDelete, extraToolbar, loading,
+  title, rows, columns, views, searchText, onRowClick, createLabel, onCreate, onBulkDelete, extraToolbar, extraFilter, loading,
 }: {
   title: string;
   rows: T[];
@@ -25,6 +25,8 @@ export default function ObjectIndex<T extends { id: string }>({
   onCreate: () => void;
   onBulkDelete?: (ids: string[]) => Promise<void>;
   extraToolbar?: ReactNode;
+  /** Extra filter applied on top of the selected view (e.g. toolbar dropdowns). */
+  extraFilter?: (row: T) => boolean;
   loading?: boolean;
 }) {
   const [viewId, setViewId] = useState(views[0]?.id);
@@ -37,7 +39,7 @@ export default function ObjectIndex<T extends { id: string }>({
   const view = views.find(v => v.id === viewId) ?? views[0];
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    let out = rows.filter(r => (view ? view.filter(r) : true) && (!needle || searchText(r).toLowerCase().includes(needle)));
+    let out = rows.filter(r => (view ? view.filter(r) : true) && (!extraFilter || extraFilter(r)) && (!needle || searchText(r).toLowerCase().includes(needle)));
     if (sort) {
       const col = columns.find(c => c.key === sort.key);
       if (col?.sortValue) {
@@ -51,7 +53,7 @@ export default function ObjectIndex<T extends { id: string }>({
       }
     }
     return out;
-  }, [rows, view, q, sort, columns, searchText]);
+  }, [rows, view, q, sort, columns, searchText, extraFilter]);
 
   const pages = Math.max(1, Math.ceil(filtered.length / perPage));
   const pageRows = filtered.slice(page * perPage, page * perPage + perPage);
@@ -75,7 +77,7 @@ export default function ObjectIndex<T extends { id: string }>({
         {views.map(v => (
           <button key={v.id} className={`crm-view-tab${v.id === view?.id ? " active" : ""}`}
             onClick={() => { setViewId(v.id); setPage(0); setSel(new Set()); }}>
-            {v.label} <span className="muted">({rows.filter(v.filter).length})</span>
+            {v.label} <span className="muted">({rows.filter(r => v.filter(r) && (!extraFilter || extraFilter(r))).length})</span>
           </button>
         ))}
       </div>

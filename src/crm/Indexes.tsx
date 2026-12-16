@@ -11,7 +11,7 @@ import {
 import ObjectIndex, { type Column, type View } from "./ObjectIndex";
 import { Avatar, CreatePanel, Link, Pill } from "./components";
 import { navigate, useToast } from "./lib";
-import { FIT_OPTS, LIFECYCLE_OPTS } from "./options";
+import { CATEGORY_GROUPS, CATEGORY_OPTS, FIT_OPTS, GOLF_BRAND_GROUPS, LIFECYCLE_OPTS, groupOf, regionOf } from "./options";
 
 const domainOf = (email: string | null) => email?.split("@")[1]?.toLowerCase() ?? null;
 
@@ -94,11 +94,17 @@ export function ContactsIndex() {
 }
 
 // ---------------- Companies ----------------
+const REV_ORDER = ["1M-5M", "5M-10M", "10M-25M", "25M-75M", "75M-200M", "200M-500M", "500M-1B", "1B-10B", "10B-100B"];
+const revenueOf = (r: { tags?: string[] | null }) => r.tags?.find(t => t.startsWith("rev:"))?.slice(4) ?? null;
+const REV_RANK = (r: { tags?: string[] | null }) => { const i = REV_ORDER.indexOf(revenueOf(r) ?? ""); return i < 0 ? null : i; };
 type CompanyRow = Company & { contact_count: number; deal_count: number };
 export function CompaniesIndex() {
   const { rows, loading, err, reload } = useLoad(() => listCompanies());
   const [creating, setCreating] = useState(false);
   const [toast, show] = useToast();
+  const [catFilter, setCatFilter] = useState("");
+  const [regionFilter, setRegionFilter] = useState("");
+  const [revFilter, setRevFilter] = useState("");
 
   const columns: Column<CompanyRow>[] = [
     { key: "name", label: "Company name", sortValue: r => r.name.toLowerCase(),
@@ -106,7 +112,8 @@ export function CompaniesIndex() {
     { key: "domain", label: "Domain", sortValue: r => r.domain, render: r => r.domain ?? "—" },
     { key: "lifecycle", label: "Lifecycle stage", sortValue: r => r.lifecycle_stage,
       render: r => LIFECYCLE_OPTS.find(o => o.value === r.lifecycle_stage)?.label ?? r.lifecycle_stage },
-    { key: "category", label: "Category", sortValue: r => r.category ?? r.industry, render: r => r.category ?? r.industry ?? "—" },
+    { key: "category", label: "Category", sortValue: r => r.category, render: r => r.category ?? <span className="muted">Uncategorised</span> },
+    { key: "revenue", label: "Revenue (est.)", sortValue: r => REV_RANK(r), render: r => revenueOf(r) ?? "—" },
     { key: "contacts", label: "Contacts", sortValue: r => r.contact_count, render: r => r.contact_count },
     { key: "deals", label: "Deals", sortValue: r => r.deal_count, render: r => r.deal_count },
     { key: "country", label: "Country", sortValue: r => r.country, render: r => r.country ?? "—" },
@@ -115,16 +122,51 @@ export function CompaniesIndex() {
   ];
   const views: View<CompanyRow>[] = [
     { id: "all", label: "All companies", filter: () => true },
-    { id: "golf", label: "Golf brands", filter: r => /golf/i.test(`${r.category} ${r.industry} ${r.name} ${r.domain}`) },
+    { id: "golfbrands", label: "Golf brands", filter: r => GOLF_BRAND_GROUPS.includes(groupOf(r.category) ?? "") },
+    { id: "venues", label: "Golf venues & travel", filter: r => groupOf(r.category) === "Golf venues & travel" },
+    { id: "nongolf", label: "Non-golf", filter: r => groupOf(r.category) === "Non-golf" },
+    { id: "uncat", label: "Uncategorised", filter: r => !groupOf(r.category) },
     { id: "withcontacts", label: "Has contacts", filter: r => r.contact_count > 0 },
     { id: "customers", label: "Customers", filter: r => r.lifecycle_stage === "customer" },
   ];
+  const extraFilter = useCallback((r: CompanyRow) =>
+    (!catFilter || (catFilter.startsWith("group:") ? groupOf(r.category) === catFilter.slice(6) : r.category === catFilter)) &&
+    (!regionFilter || regionOf(r.country) === regionFilter) &&
+    (!revFilter || REV_ORDER.indexOf(revenueOf(r) ?? "") >= REV_ORDER.indexOf(revFilter)),
+  [catFilter, regionFilter, revFilter]);
+  const toolbar = (
+    <>
+      <select className="crm-input" value={catFilter} onChange={e => setCatFilter(e.target.value)} title="Filter by category">
+        <option value="">All categories</option>
+        {CATEGORY_GROUPS.map(g => (
+          <optgroup key={g.group} label={g.group}>
+            <option value={`group:${g.group}`}>All {g.group.toLowerCase()}</option>
+            {g.categories.map(c => <option key={c} value={c}>{c}</option>)}
+          </optgroup>
+        ))}
+      </select>
+      <select className="crm-input" value={regionFilter} onChange={e => setRegionFilter(e.target.value)} title="Filter by region">
+        <option value="">All regions</option>
+        <option value="US">US</option>
+        <option value="Europe">Europe</option>
+        <option value="Canada">Canada</option>
+      </select>
+      <select className="crm-input" value={revFilter} onChange={e => setRevFilter(e.target.value)} title="Minimum revenue (Clay estimate)">
+        <option value="">Any revenue</option>
+        {REV_ORDER.map(b => <option key={b} value={b}>${b.split("-")[0]}+</option>)}
+      </select>
+      {(catFilter || regionFilter || revFilter) && (
+        <button className="btn-link" onClick={() => { setCatFilter(""); setRegionFilter(""); setRevFilter(""); }}>Clear filters</button>
+      )}
+    </>
+  );
 
   return (
     <>
       {err && <div className="crm-page" style={{ paddingBottom: 0 }}><div className="err">{err}</div></div>}
       <ObjectIndex title="Companies" rows={rows} columns={columns} views={views} loading={loading}
-        searchText={r => `${r.name} ${r.domain} ${r.category} ${r.industry}`}
+        searchText={r => `${r.name} ${r.domain} ${r.category} ${r.industry} ${r.hq_city ?? ""} ${(r.tags ?? []).join(" ")}`}
+        extraToolbar={toolbar} extraFilter={extraFilter}
         onRowClick={r => navigate(`/crm/companies/${r.id}`)}
         createLabel="Create company" onCreate={() => setCreating(true)}
         onBulkDelete={async ids => { await deleteCompanies(ids); reload(); show(`${ids.length} company(s) deleted`); }} />
@@ -133,7 +175,7 @@ export function CompaniesIndex() {
           fields={[
             { key: "domain", label: "Company domain name", placeholder: "e.g. titleist.com" },
             { key: "name", label: "Company name", required: true },
-            { key: "category", label: "Category", placeholder: "e.g. Golf brand" },
+            { key: "category", label: "Category", type: "select", options: CATEGORY_OPTS },
             { key: "lifecycle_stage", label: "Lifecycle stage", type: "select", options: LIFECYCLE_OPTS },
             { key: "country", label: "Country" },
             { key: "employee_count", label: "Number of employees", type: "number" },

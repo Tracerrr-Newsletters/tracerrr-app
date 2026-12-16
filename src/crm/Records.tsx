@@ -13,7 +13,7 @@ import { Avatar, Link, Prop, Section } from "./components";
 import { navigate, useToast } from "./lib";
 import { ActionBar, Composer, Timeline } from "./Timeline";
 import type { ComposerKind } from "./timelineMeta";
-import { FIT_OPTS, LIFECYCLE_OPTS } from "./options";
+import { CATEGORY_OPTS, FIT_OPTS, LIFECYCLE_OPTS } from "./options";
 import { ContactSequences } from "./Sequences";
 
 function RecordShell({ back, hero, about, mid, right }: {
@@ -224,7 +224,7 @@ export function CompanyRecord({ id }: { id: string }) {
               <Prop label="Company domain name" value={co.domain} onSave={save("domain")} />
               <Prop label="Name" value={co.name} onSave={save("name")} />
               <Prop label="Lifecycle stage" type="select" options={LIFECYCLE_OPTS} value={co.lifecycle_stage} onSave={save("lifecycle_stage")} />
-              <Prop label="Category" value={co.category} onSave={save("category")} />
+              <Prop label="Category" type="select" options={CATEGORY_OPTS} value={co.category} onSave={save("category")} />
               <Prop label="Industry" value={co.industry} onSave={save("industry")} />
               <Prop label="Number of employees" type="number" value={co.employee_count} onSave={save("employee_count")} />
               <Prop label="Country" value={co.country} onSave={save("country")} />
